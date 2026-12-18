@@ -1,112 +1,96 @@
 # WordLens
 
-An offline English and Hinglish dictionary for Windows, currently in development.
+WordLens is a Windows desktop utility for reading in English. Highlight a word in another app and press **Ctrl + M** to preview it in WordLens without moving the active window.
 
-The goal is to let you select a word in a browser or document, press a shortcut, and read a short explanation without leaving the page. Hinglish entries will use conversational Hindi in Latin script.
+**Phase 2 · Text selection**
 
-## Phase 0 · Project setup
+This build captures words and short phrases locally. Dictionary definitions and Hinglish explanations are planned for later phases.
 
-This build verifies the desktop environment. It opens a setup window and checks SQLite in memory. It does not register shortcuts, read selections, access the clipboard, or contain dictionary entries.
+## Start WordLens
 
-## Quick start
+Double-click **Start-WordLens.cmd** in the project root. Keep WordLens open or minimized while reading. Closing the window releases the shortcut.
 
-1. Install [Python 3.12 or 3.13 for Windows](https://www.python.org/downloads/windows/) (x64) with the Python launcher if needed.
-2. In File Explorer, choose **Extract All**. Open the extracted WordLens folder and double-click **Start-WordLens.cmd**.
-3. Wait for **5 passed** in the console and **Setup complete** in the desktop window. Click **Close** to exit.
+For a new installation, use 64-bit Windows with [Python 3.12 or 3.13](https://www.python.org/downloads/windows/) and the Python launcher. Run [Setup-WordLens.cmd](scripts/Setup-WordLens.cmd) once. Installing missing packages requires internet access. Normal use is offline.
 
-The launcher creates or reuses a local `.venv`, installs missing dependencies, checks the runtime, runs the tests and opens WordLens. The first installation needs internet access. The app runs offline. If setup fails, the console stays open so you can read the error.
+## Update an existing Phase 2 project
 
-You can use the same launcher again. It leaves your Git history untouched. For version control, install [Git for Windows](https://git-scm.com/download/win) and use the Source Control panel in VS Code. The suggested initial commit is `chore: set up WordLens`.
+Close WordLens before applying changes. The project root is the folder containing `Start-WordLens.cmd`. Keep your existing virtual environment, Git repository and local preferences.
 
-## Optional manual setup
+After applying this folder update, double-click **scripts → Clean-WordLens.cmd** once. The utility removes recognized old copies from the previous layout and clears generated Python and pytest caches. Locally modified legacy files are listed and kept. Review those edits before committing. A second cleanup is safe. No dependency changes are required for this update.
 
-Skip this section if you used the launcher. Extract the source archive and open PowerShell in the directory containing `main.py` and `requirements-dev.txt`. Check the installed tools.
+## Verify selection
 
-```powershell
-py --version
-git --version
-```
+1. Open WordLens alongside Chrome or Notepad. Check the active shortcut shown in WordLens.
+2. Select **ephemeral** and press the shortcut while the source app still has focus. The preview should say **ephemeral** with the source **Windows selection**.
+3. If direct access fails in a supported app, click **Clipboard fallback · Off** to turn it on. Reselect the word and press the shortcut again. A successful copy is marked **Clipboard fallback**.
+4. To enter a word yourself, type it into the manual field and press Enter.
 
-Create the environment and install the runtime and test dependencies.
+A shortcut press increments the counter even when no selection is available. Wait for the current request to finish before switching windows. A failed read clears the previous preview.
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pip check
-```
-
-These commands call the virtual environment directly, so PowerShell script activation is unnecessary. For a runtime-only installation, use `requirements.txt` instead.
-
-### Run the app
-
-```powershell
-.\.venv\Scripts\python.exe main.py --check
-.\.venv\Scripts\python.exe main.py
-```
-
-The first command prints the Python, Qt and SQLite versions followed by **WordLens setup check passed.** The second opens a window titled **WordLens**. Check that it says **Setup complete** and shows the same three versions. Select **Close** to exit. No background process is expected in this build.
-
-### Test
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-Expect **5 passed**. The suite checks the version command, in-memory setup check, invalid arguments, database error handling, and window rendering and dismissal. The GUI test runs offscreen. Manually opening the window verifies the desktop display.
-
-## Commands and configuration
-
-| Argument | Behaviour |
+| Input | Behaviour |
 | --- | --- |
-| No argument | Show the setup window |
-| `--check` | Load desktop dependencies and run a SQLite query without opening a window |
-| `--version` | Print the development version |
-| `--help` | List supported arguments |
+| `“Well-known,”` | Shows `Well-known` and keeps the internal hyphen |
+| No highlighted text | Clears the old preview and asks for a selection |
+| More than five words, over 80 characters or multiple lines | Requests a shorter selection |
+| Image or scanned PDF | Use manual entry until OCR is available |
 
-There are no API keys, accounts, configuration files, or active keyboard shortcuts. Startup errors go to the terminal. No persistent database is created.
+## Shortcuts and privacy
+
+Choose a modifier combination and a letter or digit, then select **Apply**. If Windows rejects a shortcut, the previous binding stays active. Avoid common editing shortcuts. WordLens stores the accepted shortcut and fallback preference in the per-user Qt configuration folder under `WordLens/shortcuts.ini`.
+
+WordLens uses [Windows UI Automation](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomationtextpattern-getselection) on demand. It skips identified password fields. It keeps the preview and counter in memory and does not log captured text or send it to an external service.
+
+**Clipboard fallback is optional and off by default.** It can send Ctrl+C in supported Chrome, Edge, Firefox and Notepad controls if a direct read is unavailable. It skips known empty selections and incompatible existing clipboard formats such as files, images and rich content. It attempts to restore plain text or an empty clipboard after verifying the copy's source and sequence number.
+
+Clipboard restoration can fail if another app changes the clipboard or responds late. Clipboard history may retain a copy. Keep fallback off for sensitive material. Password detection depends on the source app.
 
 ## Project layout
 
-| Path | Responsibility |
+| Location | Contents |
 | --- | --- |
-| [Start-WordLens.cmd](Start-WordLens.cmd) | Windows setup, verification and launch |
-| [main.py](main.py) | Command-line options, startup and error reporting |
-| [wordlens/diagnostics.py](wordlens/diagnostics.py) | Runtime checks and version information |
-| [wordlens/ui/](wordlens/ui/) | Setup window, application mark and styling |
-| [tests/](tests/) | Automated startup and UI checks |
-| [docs/architecture.md](docs/architecture.md) | Module boundaries, database design and visual guidelines |
-| [requirements.txt](requirements.txt) | Runtime dependency |
-| [requirements-dev.txt](requirements-dev.txt) | Runtime and test dependencies |
+| [Start-WordLens.cmd](Start-WordLens.cmd) | Everyday Windows launcher |
+| [wordlens/](wordlens/) | Application entry point, session settings, diagnostics and global shortcut |
+| [wordlens/capture/](wordlens/capture/) | Worker, text validation, UI Automation and clipboard handling |
+| [wordlens/ui/](wordlens/ui/) | Desktop window and icon |
+| [requirements/](requirements/) | Runtime and development dependency pins |
+| [scripts/](scripts/) | Setup, tests and cleanup |
+| [tests/](tests/) | Automated checks |
+| [docs/architecture.md](docs/architecture.md) | Runtime design, data model and dependency notes |
+
+## Development
+
+The normal launcher runs the desktop app directly. To check dependencies, run diagnostics and execute the suite, double-click [Test-WordLens.cmd](scripts/Test-WordLens.cmd).
+
+The following PowerShell commands run the same diagnostics and tests from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m wordlens --check
+.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+The suite includes portable tests and two Windows checks for shortcut message delivery and loading the selection reader. The tests use simulated clipboard contents. A physical shortcut press in a real application still needs manual verification.
+
+## Troubleshooting
+
+| Symptom | Next step |
+| --- | --- |
+| Shortcut count rises but no word appears | Keep the source window focused. Try one word in Notepad, then try clipboard fallback in your browser. |
+| Clipboard left untouched | WordLens could not safely preserve the current formats. Use manual entry. |
+| Missing module or virtual environment | Run `scripts/Setup-WordLens.cmd` once. |
+| Cleanup reports a missing replacement | Check the named path in the project root. Cleanup stops before deleting legacy files when a required replacement is missing. |
+| WordLens is already running | Restore the existing window from the taskbar. |
 
 ## Roadmap
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Development environment, diagnostics, desktop startup and tests | Implemented, Windows verification pending |
-| 1 | Global shortcut and conflict handling | Next |
-| 2 | Selected text retrieval and clipboard fallback | Planned |
-| 3–5 | English dictionary, reviewed Hinglish meanings and word forms | Planned |
-| 6–7 | Persistent storage and floating definition popup | Planned |
-| 8–11 | Pronunciation, system tray, vocabulary and settings | Planned |
-| 12–13 | Revision tools and optional OCR | Planned |
-| 14–15 | Compatibility testing, performance and packaging | Planned |
+| 0–1 | Desktop setup and global shortcut | Complete |
+| 2 | Selection, manual entry and optional clipboard fallback | Windows verification pending |
+| 3–5 | English dictionary, Hinglish explanations and grammatical forms | Planned |
+| 6–9 | Storage, popup, pronunciation and system tray | Planned |
+| 10–13 | Vocabulary, preferences, flashcards and optional OCR | Planned |
+| 14–15 | Compatibility checks and distribution | Planned |
 
-## Troubleshooting
+## Licensing
 
-| Symptom | Resolution |
-| --- | --- |
-| The launcher reports an invalid environment | Close any running copy of WordLens, rename the project’s `.venv` folder to `.venv-old`, and run the launcher again. |
-| PowerShell cannot find `py` | Try `python --version`. If it reports a supported interpreter, use `python -m venv .venv`. Otherwise install Python and reopen the terminal. |
-| Multiple Python versions are installed | Choose the desired version explicitly, for example `py -3.12 -m venv .venv`. |
-| Cannot find `main.py` or a requirements file | Run `Get-ChildItem` and open the extracted folder that contains both files. |
-| Missing PySide6 or pytest | Repeat the development installation using the same virtual environment interpreter used to launch WordLens. |
-| A dependency has no matching distribution | Confirm the interpreter is 64-bit CPython 3.12 or 3.13. Run `.\.venv\Scripts\python.exe -m pip install --upgrade pip` and retry. |
-| An earlier build fails the window icon check | Copy the updated files into the project root and run the launcher again. The window now renders the bundled SVG directly. If the icon file is missing or damaged, restore `wordlens/ui/mark.svg` from the original archive. |
-| Setup passes but the window fails to open | Launch from PowerShell and keep the error output. The command-line check does not initialize the native display. |
-| Ctrl + M has no effect | Expected in Phase 0. Shortcut registration starts in Phase 1. |
-
-## Development and licensing
-
-Run the test suite before committing. Keep virtual environments, generated databases, local settings and build outputs out of Git.
-
-A project licence has not been selected. Third-party packages retain their own terms. See [dependency and data notes](docs/architecture.md#dependencies-and-data) before bundling any binaries or dictionary data.
+A project licence has not been selected. Third-party components retain their own terms. Review [dependency and data notes](docs/architecture.md#dependencies-and-data) before distribution.

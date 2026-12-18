@@ -18,6 +18,11 @@ class RuntimeInfo:
         return (("Python", self.python), ("Qt", self.qt), ("SQLite", self.sqlite))
 
 
+def runtime_info() -> RuntimeInfo:
+    """Read version labels for the window without opening a database."""
+    return RuntimeInfo(platform.python_version(), qVersion(), sqlite3.sqlite_version)
+
+
 def check_runtime() -> RuntimeInfo:
     with closing(sqlite3.connect(":memory:")) as connection:
         sqlite_version, = connection.execute("SELECT sqlite_version()").fetchone()
